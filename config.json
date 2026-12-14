@@ -1,0 +1,42 @@
+{
+  "resume": "resume/vincent_ha_resume.md",
+  "site": {
+    "title": "The Shortlist",
+    "tagline": "Top matches for you",
+    "footer_note": "Data lives in data/jobs.json and data/tracking.json."
+  },
+  "automation": {
+    "schedule": "0 8 * * 1",
+    "timezone": "America/Edmonton",
+    "credit_budget": 60
+  },
+  "searches": [
+    {
+      "label": "Calgary",
+      "query": "AI engineer OR machine learning engineer OR applied AI engineer",
+      "location": "Calgary",
+      "remote": null,
+      "posted_within_days": 30,
+      "limit": 10
+    },
+    {
+      "label": "Remote Canada",
+      "query": "senior AI engineer OR senior machine learning engineer OR LLM engineer",
+      "location": "Canada",
+      "remote": true,
+      "posted_within_days": 30,
+      "limit": 10
+    }
+  ],
+  "filters": {
+    "seniority": "Senior IC / mid-to-senior individual contributor. Exclude manager, director, junior, intern, QA, sales, and pure data-entry roles.",
+    "focus": "A genuine fit for production LLM, RAG, agents, evaluation, guardrails, speech, or applied ML work. Exclude roles that are mostly hardware, IT helpdesk, or general full-stack work.",
+    "company_size": "Established company, not a small company or startup. Keep public companies, large private enterprises, and larger scale-ups (roughly 150+ employees or Series C or later). Exclude seed and early-stage startups, small companies under about 150 employees, small teams, studios, and boutique consultancies or agencies. If company size or stage is not clear from the posting, verify it with a quick web search before keeping the role; drop the role if it cannot be verified as meeting this bar.",
+    "target_shortlist_size": "4 to 6",
+    "score_bands": {
+      "strong": "9+ only for strong production LLM / RAG / agent / evaluation fit",
+      "adjacent": "7 to 8.9 for a good adjacent fit",
+      "weak": "below 7 for a weak or stretch fit"
+    }
+  }
+}
