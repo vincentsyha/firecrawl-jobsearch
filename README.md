@@ -12,6 +12,10 @@ Edit `config.json` before running the refresh or sharing the project:
   `query`, `location`, `remote`, `posted_within_days`, and `limit`. The labels
   drive the location scope shown in the page footer, for example
   `Calgary and Remote Canada AI roles.` Set `site.scope` to override that text.
+- `companies`: direct employer-board watchlist. Each entry names a company and
+  a Workday `career_site` plus a keyword `query`, so the refresh checks that
+  board directly when Firecrawl's market search misses it. Add more entries as
+  needed.
 - `fit`: role focus, minimum good-fit score, and scoring bands. Good fit is
   judged against the resume on its own.
 - `preferences`: seniority, company-size bar, and target shortlist size.
@@ -41,7 +45,7 @@ bun build web/app.ts --outfile web/app.js --minify --target browser
 
 ## Files
 
-- `config.json` - resume path, searches, fit and preference criteria, automation budget, site text
+- `config.json` - resume path, searches, company watchlist, fit and preference criteria, automation budget, site text
 - `server.py` - FastAPI server: static files, `/api/state`, `PATCH /api/jobs/{id}`
 - `web/` - `index.html`, `styles.css`, `app.ts`, compiled `app.js`
 - `data/jobs.json` - generated weekly shortlist, owned by the refresh run

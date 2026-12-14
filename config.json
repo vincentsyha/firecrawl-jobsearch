@@ -8,7 +8,7 @@
   "automation": {
     "schedule": "0 8 * * 1",
     "timezone": "America/Edmonton",
-    "credit_budget": 60
+    "credit_budget": 80
   },
   "searches": [
     {
@@ -26,6 +26,15 @@
       "remote": true,
       "posted_within_days": 30,
       "limit": 10
+    }
+  ],
+  "companies": [
+    {
+      "name": "Clio",
+      "domain": "clio.com",
+      "board": "workday",
+      "career_site": "https://clio.wd3.myworkdayjobs.com/en-US/ClioCareerSite",
+      "query": "machine learning"
     }
   ],
   "fit": {

@@ -12,6 +12,9 @@ from the project root.
 - `searches`: list of Firecrawl `jobs_search` calls, each with `label`,
   `query`, `location`, `remote`, `posted_within_days`, and `limit`. The `label`
   values also drive the location scope shown in the UI.
+- `companies`: watchlist of employer boards to check directly, for companies
+  whose boards the market search may miss. Each entry has `name`, `domain`,
+  `board`, and board-specific fields such as `career_site` and `query`.
 - `fit`: what makes a role a good fit for the resume (`focus`), the
   `minimum_score`, and the scoring bands.
 - `preferences`: seniority, company-size bar, and target shortlist size. Location
@@ -35,6 +38,33 @@ the searches and record the `credits` reported by each call.
 
 Do not hardcode searches here. To change locations, role terms, or recency,
 edit `config.json`.
+
+## Company watchlist
+
+Check every entry in `companies` from `config.json` directly. These calls share
+the same total `automation.credit_budget` as the searches, so reserve budget for
+them and record their credits in `run_notes`.
+
+For a `board: "workday"` entry, use Firecrawl Alexandria:
+
+1. Call `alexandria_library_read` with provider `myworkdayjobs-com`,
+   capability `jobs/search_jobs`, and options
+   `{ "career_site": "<entry.career_site>", "query": "<entry.query>", "limit": 20 }`.
+2. Skip listings that are clearly outside the fit focus or seniority preference
+   (manager, director, junior, intern, QA, sales, design, product).
+3. For each remaining title worth scoring, call `alexandria_library_read` with
+   provider `myworkdayjobs-com`, capability `jobs/get_job`, and options
+   `{ "career_site": "<entry.career_site>", "external_path": "<result.external_path>" }`
+   to read the description and full details.
+4. Feed qualifying roles into the normal scoring and merge flow with
+   `source` set to `myworkdayjobs-com`, `source_type` set to `employer_board`,
+   `status` set to `open` (you just read it from the employer's board), and
+   `url` from the board result.
+
+Direct-board roles are often older than the `posted_within_days` search window.
+If the fit score is at or above `fit.minimum_score`, still keep the role and
+mark `Recency` as a preference mismatch instead of dropping it. Do the same for
+any other preference mismatch; only the good-fit threshold is a hard filter.
 
 ## Good fit vs preferences
 
