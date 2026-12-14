@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PORT="${SHORTLIST_PORT:-8765}"
+URL="http://127.0.0.1:${PORT}"
+
+usage() {
+  cat <<'EOF'
+Usage:
+  ./shortlist            Start the local server if needed and open the app
+  ./shortlist refresh    Run the weekly refresh now, then start and open the app
+  ./shortlist open       Open the app in the browser
+  ./shortlist help       Show this message
+EOF
+}
+
+start_server() {
+  if curl -fsS "${URL}/api/health" >/dev/null 2>&1; then
+    echo "Server already running at ${URL}"
+    return
+  fi
+  if [ ! -d "${ROOT}/.venv" ]; then
+    (cd "${ROOT}" && uv sync)
+  fi
+  mkdir -p "${ROOT}/data"
+  (
+    cd "${ROOT}"
+    nohup uv run uvicorn server:app --host 127.0.0.1 --port "${PORT}" > "${ROOT}/data/server.log" 2>&1 &
+    echo "$!" > "${ROOT}/data/server.pid"
+  )
+  for _ in $(seq 1 40); do
+    if curl -fsS "${URL}/api/health" >/dev/null 2>&1; then
+      echo "Server started at ${URL}"
+      return
+    fi
+    sleep 0.25
+  done
+  echo "Server failed to start. Check ${ROOT}/data/server.log." >&2
+  exit 1
+}
+
+open_app() {
+  if command -v open >/dev/null 2>&1; then
+    open "${URL}"
+  elif command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "${URL}"
+  else
+    echo "Open ${URL} in your browser."
+  fi
+}
+
+run_refresh() {
+  if ! command -v opencode >/dev/null 2>&1; then
+    echo "OpenCode CLI not found on PATH." >&2
+    exit 1
+  fi
+  local prompt
+  prompt="Read ${ROOT}/config.json and ${ROOT}/REFRESH.md, then execute the weekly refresh end to end. Work in ${ROOT}. Use the resume path, searches, company watchlist, fit criteria, preferences, and credit budget from config.json. Check watchlist companies directly on their boards. Keep good fit and preference alignment separate. Update only data/jobs.json; never edit data/tracking.json, config.json, or anything under web/. Report what changed plus credits spent."
+  echo "Running the weekly refresh with OpenCode..."
+  (cd "${ROOT}" && opencode run --auto "${prompt}")
+}
+
+case "${1:-start}" in
+  start|launch)
+    start_server
+    open_app
+    ;;
+  refresh)
+    run_refresh
+    start_server
+    open_app
+    ;;
+  open)
+    open_app
+    ;;
+  help|-h|--help)
+    usage
+    ;;
+  *)
+    echo "Unknown command: $1" >&2
+    usage >&2
+    exit 1
+    ;;
+esac

@@ -27,13 +27,25 @@ Edit `config.json` before running the refresh or sharing the project:
 
 ## Run
 
+The easiest path is the `shortlist` helper:
+
+```sh
+./shortlist            # start the server if needed and open the app
+./shortlist refresh    # run the weekly refresh now, then start and open the app
+./shortlist open       # open the app in the browser
+```
+
+Or run the server directly:
+
 ```sh
 uv sync
 uv run uvicorn server:app --host 127.0.0.1 --port 8765
 ```
 
 Open http://127.0.0.1:8765. The server reads `config.json` on each request, so
-site text changes show up on reload without a restart.
+site text changes show up on reload without a restart. `./shortlist refresh`
+uses the local `opencode run` CLI and the same prompt the weekly automation
+uses.
 
 ## Edit the frontend
 
@@ -46,6 +58,7 @@ bun build web/app.ts --outfile web/app.js --minify --target browser
 ## Files
 
 - `config.json` - resume path, searches, company watchlist, fit and preference criteria, automation budget, site text
+- `shortlist` - helper script to start/open the app and trigger a manual refresh
 - `server.py` - FastAPI server: static files, `/api/state`, `PATCH /api/jobs/{id}`
 - `web/` - `index.html`, `styles.css`, `app.ts`, compiled `app.js`
 - `data/jobs.json` - generated weekly shortlist, owned by the refresh run
