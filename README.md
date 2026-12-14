@@ -12,8 +12,12 @@ Edit `config.json` before running the refresh or sharing the project:
   `query`, `location`, `remote`, `posted_within_days`, and `limit`. The labels
   drive the location scope shown in the page footer, for example
   `Calgary and Remote Canada AI roles.` Set `site.scope` to override that text.
-- `filters`: seniority, role focus, company-size bar, target shortlist size,
-  and scoring bands.
+- `fit`: role focus, minimum good-fit score, and scoring bands. Good fit is
+  judged against the resume on its own.
+- `preferences`: seniority, company-size bar, and target shortlist size.
+  Location and recency preferences come from each `searches` entry. Strong fits
+  stay on the shortlist even when a preference misses, and the page shows the
+  preference checks separately.
 - `automation`: weekly schedule, timezone, and total credit budget.
 - `site`: page title, tagline, and footer note.
 
@@ -37,7 +41,7 @@ bun build web/app.ts --outfile web/app.js --minify --target browser
 
 ## Files
 
-- `config.json` - resume path, searches, filters, automation budget, site text
+- `config.json` - resume path, searches, fit and preference criteria, automation budget, site text
 - `server.py` - FastAPI server: static files, `/api/state`, `PATCH /api/jobs/{id}`
 - `web/` - `index.html`, `styles.css`, `app.ts`, compiled `app.js`
 - `data/jobs.json` - generated weekly shortlist, owned by the refresh run

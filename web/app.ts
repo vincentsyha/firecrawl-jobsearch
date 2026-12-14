@@ -19,6 +19,20 @@ interface CompanyInfo {
   notes?: string[];
 }
 
+type PrefStatus = "aligned" | "partial" | "mismatch";
+
+interface PreferenceCheck {
+  label?: string;
+  status?: PrefStatus | string;
+  detail?: string;
+}
+
+interface Preferences {
+  status?: PrefStatus | string;
+  summary?: string;
+  checks?: PreferenceCheck[];
+}
+
 interface Tracking {
   status: TrackingStatus;
   note: string;
@@ -46,6 +60,7 @@ interface Role {
   role_summary?: string;
   match_reasons?: string[];
   gaps?: string[];
+  preferences?: Preferences;
   company_info?: CompanyInfo;
   contacts?: Contact[];
   tracking: Tracking;
@@ -105,6 +120,12 @@ const STATUS_LABEL: Record<TrackingStatus, string> = {
   interested: "Interested",
   applied: "Applied",
   not_a_fit: "Not a fit",
+};
+
+const PREF_LABEL: Record<PrefStatus, string> = {
+  aligned: "Aligned",
+  partial: "Partly aligned",
+  mismatch: "Not aligned",
 };
 
 const CARD_STATUSES: TrackingStatus[] = ["interested", "applied", "not_a_fit"];
@@ -256,6 +277,45 @@ function renderSaveState(id: string): string {
   return `<span class="${className}" data-save-for="${esc(id)}">${saveStateText(id)}</span>`;
 }
 
+function normalizePrefStatus(value: unknown): PrefStatus {
+  return value === "partial" || value === "mismatch" || value === "aligned" ? value : "aligned";
+}
+
+function prefStatus(role: Role): PrefStatus {
+  const raw = role.preferences?.status;
+  if (raw === "aligned" || raw === "partial" || raw === "mismatch") return raw;
+  const checks = role.preferences?.checks ?? [];
+  if (checks.some((check) => normalizePrefStatus(check.status) === "mismatch")) return "mismatch";
+  if (checks.some((check) => normalizePrefStatus(check.status) === "partial")) return "partial";
+  return "aligned";
+}
+
+function renderPreferences(role: Role): string {
+  const prefs = role.preferences;
+  const checks = prefs?.checks ?? [];
+  if (!checks.length) return "";
+  const status = prefStatus(role);
+  const items = checks
+    .map((check) => {
+      const checkStatus = normalizePrefStatus(check.status);
+      return `
+        <li class="pref-check pref-check--${checkStatus}">
+          <span class="pref-check-label">${esc(check.label || "Preference")}</span>
+          <span class="pref-check-detail">${esc(check.detail || "")}</span>
+        </li>`;
+    })
+    .join("");
+  return `
+    <section class="preference-band preference-band--${status}" aria-label="Preference alignment">
+      <div class="pref-band-head">
+        <h3 class="section-label">Aligns with your preferences</h3>
+        <span class="pref-status pref-status--${status}">${PREF_LABEL[status]}</span>
+      </div>
+      ${prefs?.summary ? `<p class="pref-summary">${esc(prefs.summary)}</p>` : ""}
+      <ul class="pref-checks">${items}</ul>
+    </section>`;
+}
+
 function renderContact(contact: Contact): string {
   const profile = safeUrl(contact.profile_url);
   const source = safeUrl(contact.source_url);
@@ -284,6 +344,7 @@ function renderRoleCard(role: Role, index: number): string {
   const verified = role.status === "open";
   const score = typeof role.fit_score === "number" ? role.fit_score.toFixed(1) : "&ndash;";
   const lead = index === 0 && (role.fit_score ?? 0) >= 8.5;
+  const preferenceBlock = renderPreferences(role);
   const reasons = role.match_reasons ?? [];
   const gaps = role.gaps ?? [];
   const company = role.company_info ?? {};
@@ -316,9 +377,9 @@ function renderRoleCard(role: Role, index: number): string {
 
   return `
     <article class="role ${lead ? "role--lead" : ""}" data-role-id="${id}">
-      <aside class="role-score" aria-label="Fit score ${esc(score)}">
+      <aside class="role-score" aria-label="Good fit score ${esc(score)}">
         <span class="score-number">${score}</span>
-        <span class="score-caption">fit score</span>
+        <span class="score-caption">good fit</span>
         ${lead ? `<span class="top-fit">Top fit</span>` : ""}
       </aside>
       <div class="role-main">
@@ -345,9 +406,11 @@ function renderRoleCard(role: Role, index: number): string {
           </div>
         </div>
 
+        ${preferenceBlock}
+
         <div class="role-details">
           <section>
-            <h3 class="section-label">Why it fits</h3>
+            <h3 class="section-label">Good fit</h3>
             ${reasons.length ? `<ul class="reasons">${reasons.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>` : `<p class="muted-note">Fit notes will land with the next refresh.</p>`}
           </section>
           <section class="role-watch">
@@ -410,8 +473,8 @@ function renderShortlist(): string {
     : "The shortlist is empty.";
   const note =
     dismissed > 0
-      ? `<span>Sorted by fit score.</span><span>${dismissed} dismissed, kept in Tracked.</span>`
-      : `<span>Sorted by fit score, highest first.</span><span>Status and notes save as you go.</span>`;
+      ? `<span>Sorted by good fit.</span><span>${dismissed} dismissed, kept in Tracked.</span>`
+      : `<span>Sorted by good fit, highest first.</span><span>Status and notes save as you go.</span>`;
 
   const body = visible.length
     ? visible.map((role, index) => renderRoleCard(role, index)).join("")
@@ -460,6 +523,10 @@ function renderTracked(): string {
         ? `<a class="row-title" href="${esc(url)}" target="_blank" rel="noopener">${esc(role.title)}</a>`
         : `<span class="row-title">${esc(role.title)}</span>`;
       const score = typeof role.fit_score === "number" ? role.fit_score.toFixed(1) : "&ndash;";
+      const pref = (role.preferences?.checks ?? []).length ? prefStatus(role) : null;
+      const prefBadge = pref
+        ? ` <span class="row-pref row-pref--${pref}">prefs: ${PREF_LABEL[pref].toLowerCase()}</span>`
+        : "";
       const options = ALL_STATUSES.map(
         (option) =>
           `<option value="${option}" ${role.tracking.status === option ? "selected" : ""}>${STATUS_LABEL[option]}</option>`,
@@ -468,7 +535,7 @@ function renderTracked(): string {
         <tr>
           <td>
             ${title}
-            <div class="row-sub">${esc(role.company)} / ${esc(role.location || "Location not listed")} / ${esc(postedLabel(role.posted_at))}</div>
+            <div class="row-sub">${esc(role.company)} / ${esc(role.location || "Location not listed")} / ${esc(postedLabel(role.posted_at))}${prefBadge}</div>
           </td>
           <td class="num-cell">${score}</td>
           <td>
@@ -489,7 +556,7 @@ function renderTracked(): string {
           <thead>
             <tr>
               <th>Role</th>
-              <th>Fit</th>
+              <th>Good fit</th>
               <th>Status</th>
               <th>Note</th>
               <th>Updated</th>

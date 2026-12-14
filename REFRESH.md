@@ -12,8 +12,10 @@ from the project root.
 - `searches`: list of Firecrawl `jobs_search` calls, each with `label`,
   `query`, `location`, `remote`, `posted_within_days`, and `limit`. The `label`
   values also drive the location scope shown in the UI.
-- `filters`: role criteria, company-size bar, target shortlist size, and
-  scoring bands.
+- `fit`: what makes a role a good fit for the resume (`focus`), the
+  `minimum_score`, and the scoring bands.
+- `preferences`: seniority, company-size bar, and target shortlist size. Location
+  and recency preferences come from each `searches` entry.
 - `automation`: schedule, timezone, and total credit budget.
 - `site`: display strings for the page (`title`, `tagline`, `footer_note`);
   location scope is derived from `searches[].label` unless `site.scope` is set.
@@ -34,20 +36,39 @@ the searches and record the `credits` reported by each call.
 Do not hardcode searches here. To change locations, role terms, or recency,
 edit `config.json`.
 
-## Filters
+## Good fit vs preferences
 
-Apply the criteria in `filters` from `config.json`:
+Keep the two signals separate for every role.
 
-- `filters.company_size`
-- `filters.seniority`
-- `filters.focus`
+**Good fit** is how well the role's substance matches the resume and
+`fit.focus`:
 
-Roles must also match the geography of at least one configured search and be
-posted within that search's `posted_within_days` window.
+- Score `fit_score` from 1 to 10 using `fit.score_bands`.
+- Write `fit_summary`, `match_reasons`, and `gaps`.
+- Do not lower the fit score because of location, recency, seniority, or company
+  size. Those belong under preferences.
 
-Aim for `filters.target_shortlist_size` new top fits. It is fine to return
-fewer if the market is thin. Do not pad the list with roles that fail the
-filters to hit the target.
+**Preferences** are checked separately and shown in their own section:
+
+- `Location`: matches at least one `searches` entry's `location` and `remote`
+  setting (for example Calgary or remote in Canada).
+- `Recency`: posted within that search's `posted_within_days` window.
+- `Seniority`: compare with `preferences.seniority`.
+- `Company size`: verify the company against `preferences.company_size`.
+  If size or stage is unclear, verify it with a quick web search.
+
+Each check has `label`, `status` (`aligned`, `partial`, or `mismatch`), and a
+concrete `detail` sentence. Set the overall `preferences.status` to `aligned`
+when all checks align, `partial` when at least one is partial or a secondary
+check mismatches, and `mismatch` when a primary preference fails. Add a one-line
+`preferences.summary`.
+
+Keep any role whose `fit_score` is at or above `fit.minimum_score`, even if some
+preferences are not aligned. The whole point of the separate section is to show
+strong fits that miss a preference instead of silently dropping them. Roles
+below `fit.minimum_score` are still excluded. Aim for
+`preferences.target_shortlist_size` new top fits, but do not pad the list with
+weak fits.
 
 ## ID and merge rules
 
@@ -55,32 +76,17 @@ filters to hit the target.
   `apply_url`, or normalized company + title.
 - New IDs are stable lowercase slugs: `company-title`, ASCII letters, digits,
   and single hyphens. Add a short suffix from the URL only on collision.
-- Keep existing roles that still meet the current criteria in `data/jobs.json`
-  so tracking history stays visible. Update `last_seen` and posting status for
-  any role that appears again.
-- Re-check existing roles against the current company-size criteria on each run.
-  If an existing role fails the bar and its tracking status is still `new`,
-  remove it from `data/jobs.json`. Keep roles already marked `interested`,
-  `applied`, or `not_a_fit` so history stays visible, and do not resurface them
-  as new fits.
+- Keep existing roles that still meet the fit threshold in `data/jobs.json` so
+  tracking history stays visible. Update `last_seen`, posting status, and the
+  `preferences` checks for any role that appears again.
+- Re-check existing roles against the current fit and preference criteria on
+  each run. If an existing role is now below `fit.minimum_score` and its
+  tracking status is still `new`, remove it from `data/jobs.json`. Keep roles
+  already marked `interested`, `applied`, or `not_a_fit` so history stays
+  visible, and do not resurface them as new fits.
 - Keep `first_seen` from the existing role. Set `first_seen` to now for new roles.
 - Never delete a role from `data/jobs.json` just because its tracking status is
   `not_a_fit`; the shortlist filters those out, and the Tracked view still needs them.
-
-## Fit scoring
-
-Read the resume at `resume` from `config.json` and score each new role from 1
-to 10 using `filters.score_bands`:
-
-- `strong`: strong production LLM / RAG / agent / evaluation fit
-- `adjacent`: good adjacent fit
-- `weak`: weak or stretch fit
-
-For each role write:
-
-- `fit_summary`: one crisp sentence
-- `match_reasons`: 2 to 3 concrete resume-to-role matches
-- `gaps`: 1 to 2 honest gaps or watch-outs
 
 ## Enrichment
 
@@ -124,6 +130,32 @@ array. Optional `opener`: a one-line outreach opener tied to the person and role
   "role_summary": "One or two sentences on what the role owns.",
   "match_reasons": ["...", "...", "..."],
   "gaps": ["..."],
+  "preferences": {
+    "status": "aligned",
+    "summary": "Aligned with your location, recency, seniority, and company-size preferences.",
+    "checks": [
+      {
+        "label": "Location",
+        "status": "aligned",
+        "detail": "Remote in Canada with an optional Calgary hub."
+      },
+      {
+        "label": "Recency",
+        "status": "aligned",
+        "detail": "Posted Dec 9, 5 days ago."
+      },
+      {
+        "label": "Seniority",
+        "status": "aligned",
+        "detail": "Senior IC scope."
+      },
+      {
+        "label": "Company size",
+        "status": "aligned",
+        "detail": "Established company with 2,000 employees."
+      }
+    ]
+  },
   "company_info": {
     "description": "...",
     "stage": "...",

@@ -28,15 +28,18 @@
       "limit": 10
     }
   ],
-  "filters": {
-    "seniority": "Senior IC / mid-to-senior individual contributor. Exclude manager, director, junior, intern, QA, sales, and pure data-entry roles.",
-    "focus": "A genuine fit for production LLM, RAG, agents, evaluation, guardrails, speech, or applied ML work. Exclude roles that are mostly hardware, IT helpdesk, or general full-stack work.",
-    "company_size": "Established company, not a small company or startup. Keep public companies, large private enterprises, and larger scale-ups (roughly 150+ employees or Series C or later). Exclude seed and early-stage startups, small companies under about 150 employees, small teams, studios, and boutique consultancies or agencies. If company size or stage is not clear from the posting, verify it with a quick web search before keeping the role; drop the role if it cannot be verified as meeting this bar.",
-    "target_shortlist_size": "4 to 6",
+  "fit": {
+    "focus": "A genuine fit for production LLM, RAG, agents, evaluation, guardrails, speech, or applied ML work. Mostly hardware, IT helpdesk, general full-stack, QA, or sales roles should score low.",
+    "minimum_score": 7,
     "score_bands": {
       "strong": "9+ only for strong production LLM / RAG / agent / evaluation fit",
       "adjacent": "7 to 8.9 for a good adjacent fit",
       "weak": "below 7 for a weak or stretch fit"
     }
+  },
+  "preferences": {
+    "seniority": "Senior IC / mid-to-senior individual contributor. Manager, director, junior, intern, QA, sales, and pure data-entry roles are not aligned.",
+    "company_size": "Established company, not a small company or startup. Keep public companies, large private enterprises, and larger scale-ups (roughly 150+ employees or Series C or later). Exclude seed and early-stage startups, small companies under about 150 employees, small teams, studios, and boutique consultancies or agencies. If company size or stage is not clear from the posting, verify it with a quick web search before evaluating alignment.",
+    "target_shortlist_size": "4 to 6"
   }
 }
