@@ -459,22 +459,45 @@ function renderEmpty(title: string, copy: string): string {
     </div>`;
 }
 
+function rankKey(role: Role): number {
+  const base = role.fit_score ?? 0;
+  const compensation = (role.preferences?.checks ?? []).find(
+    (check) => (check.label || "").toLowerCase() === "compensation",
+  );
+  if (!compensation) return base;
+  const status = normalizePrefStatus(compensation.status);
+  if (status === "aligned") return base + 0.1;
+  if (status === "mismatch") return base - 0.1;
+  return base;
+}
+
 function renderShortlist(): string {
   const ranked = [...state.roles].sort(
-    (a, b) => (b.fit_score ?? 0) - (a.fit_score ?? 0) || (b.posted_at ?? "").localeCompare(a.posted_at ?? ""),
+    (a, b) =>
+      rankKey(b) - rankKey(a) ||
+      (b.fit_score ?? 0) - (a.fit_score ?? 0) ||
+      (b.posted_at ?? "").localeCompare(a.posted_at ?? ""),
   );
   const visible = ranked.filter((role) => role.tracking.status !== "not_a_fit");
   const dismissed = ranked.length - visible.length;
+  const hasCompensation = state.roles.some((role) =>
+    (role.preferences?.checks ?? []).some(
+      (check) => (check.label || "").toLowerCase() === "compensation",
+    ),
+  );
   const summary =
     state.meta.summary ||
     "A short weekly read on the AI and ML roles most worth your attention.";
   const title = visible.length
     ? `${visible.length} role${visible.length === 1 ? "" : "s"} made the cut.`
     : "The shortlist is empty.";
+  const sortNote = hasCompensation
+    ? "Sorted by good fit, with compensation as a light tie-breaker."
+    : "Sorted by good fit, highest first.";
   const note =
     dismissed > 0
       ? `<span>Sorted by good fit.</span><span>${dismissed} dismissed, kept in Tracked.</span>`
-      : `<span>Sorted by good fit, highest first.</span><span>Status and notes save as you go.</span>`;
+      : `<span>${sortNote}</span><span>Status and notes save as you go.</span>`;
 
   const body = visible.length
     ? visible.map((role, index) => renderRoleCard(role, index)).join("")

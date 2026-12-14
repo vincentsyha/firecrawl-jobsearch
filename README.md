@@ -18,10 +18,12 @@ Edit `config.json` before running the refresh or sharing the project:
   needed.
 - `fit`: role focus, minimum good-fit score, and scoring bands. Good fit is
   judged against the resume on its own.
-- `preferences`: seniority, company-size bar, and target shortlist size.
-  Location and recency preferences come from each `searches` entry. Strong fits
-  stay on the shortlist even when a preference misses, and the page shows the
-  preference checks separately.
+- `preferences`: seniority, company-size bar, recency rule, current salary, and
+  target shortlist size. Location comes from each `searches` entry. The recency
+  window is flexible: active older postings can still align. Set
+  `current_salary_cad` to a number to add a Compensation preference check and a
+  light ranking tie-breaker. Strong fits stay on the shortlist even when a
+  preference misses, and the page shows the preference checks separately.
 - `automation`: weekly schedule, timezone, and total credit budget.
 - `site`: page title, tagline, and footer note.
 

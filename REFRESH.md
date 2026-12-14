@@ -63,8 +63,10 @@ For a `board: "workday"` entry, use Firecrawl Alexandria:
 
 Direct-board roles are often older than the `posted_within_days` search window.
 If the fit score is at or above `fit.minimum_score`, still keep the role and
-mark `Recency` as a preference mismatch instead of dropping it. Do the same for
-any other preference mismatch; only the good-fit threshold is a hard filter.
+evaluate recency with the flexible rule in `preferences.recency`: an active
+posting is still aligned even if it is a bit older than the discovery window.
+Do the same for any other preference mismatch; only the good-fit threshold is a
+hard filter.
 
 ## Good fit vs preferences
 
@@ -78,20 +80,42 @@ Keep the two signals separate for every role.
 - Do not lower the fit score because of location, recency, seniority, or company
   size. Those belong under preferences.
 
+**Scoring integrity:**
+
+- Never hand-assign, copy, or preserve a fit score outside this rubric. Every
+  role, including roles added manually or via the `companies` watchlist, must be
+  scored the same way from the resume and posting evidence.
+- Score from the posting's duties and requirements, not from company prestige,
+  location, or how recently you added it.
+- If a posting is only partially accessible, score from the verified facts that
+  are available and say so in the gaps; do not inflate the score to compensate.
+
 **Preferences** are checked separately and shown in their own section:
 
 - `Location`: matches at least one `searches` entry's `location` and `remote`
   setting (for example Calgary or remote in Canada).
-- `Recency`: posted within that search's `posted_within_days` window.
+- `Recency`: use `preferences.recency`. The `posted_within_days` window is a
+  flexible discovery window, not a hard cutoff. A posting just outside it is
+  still aligned when it is active and confirmed on the employer's board or live
+  posting page. Only flag older or unverified postings using the rule in
+  `preferences.recency`.
 - `Seniority`: compare with `preferences.seniority`.
 - `Company size`: verify the company against `preferences.company_size`.
   If size or stage is unclear, verify it with a quick web search.
+- `Compensation`: only when `preferences.current_salary_cad` is set to a number.
+  Compare the posted annual salary range against `current_salary_cad` in CAD
+  (convert obvious annual figures; if the salary is missing or not comparable,
+  mark `partial` and say so). Mark `aligned` when the range midpoint is at or
+  above current salary, `partial` when the top of the range reaches current
+  salary but the midpoint is below or salary is not listed, and `mismatch` when
+  the top of the range is below current salary. Add a `Compensation` check.
 
 Each check has `label`, `status` (`aligned`, `partial`, or `mismatch`), and a
 concrete `detail` sentence. Set the overall `preferences.status` to `aligned`
 when all checks align, `partial` when at least one is partial or a secondary
 check mismatches, and `mismatch` when a primary preference fails. Add a one-line
-`preferences.summary`.
+`preferences.summary`. Compensation is a light ranking tie-breaker only; never
+fold it into `fit_score`.
 
 Keep any role whose `fit_score` is at or above `fit.minimum_score`, even if some
 preferences are not aligned. The whole point of the separate section is to show
@@ -108,7 +132,9 @@ weak fits.
   and single hyphens. Add a short suffix from the URL only on collision.
 - Keep existing roles that still meet the fit threshold in `data/jobs.json` so
   tracking history stays visible. Update `last_seen`, posting status, and the
-  `preferences` checks for any role that appears again.
+  `preferences` checks for any role that appears again. If an existing role was
+  added by hand or has a score that did not come from this rubric, rescore it
+  before keeping it.
 - Re-check existing roles against the current fit and preference criteria on
   each run. If an existing role is now below `fit.minimum_score` and its
   tracking status is still `new`, remove it from `data/jobs.json`. Keep roles
