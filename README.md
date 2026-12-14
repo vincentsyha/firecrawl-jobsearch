@@ -63,11 +63,8 @@ time. It uses Firecrawl `jobs_search`, scores new roles against the configured
 resume, enriches the top fits, and rewrites `data/jobs.json`. Tracking lives in
 `data/tracking.json`, so a refresh never overwrites your statuses or notes.
 
-The OpenCode automation lives outside this folder. To share this project with a
-friend, copy the folder (without `.venv`, `__pycache__`, `.DS_Store`, and your
-`data/tracking.json`), have them edit `config.json` and replace the resume, then
-run `uv sync` and start the server. They can create their own local automation
-with this prompt, using their own project path:
+The OpenCode automation lives outside this repo. You can create your own local automation
+with this prompt, using your own project path:
 
 ```text
 Read <PROJECT_PATH>/config.json and <PROJECT_PATH>/REFRESH.md, then execute the
